@@ -122,9 +122,13 @@
         <button class="linkbtn" id="imp">Импорт с другого устройства</button>
         <input type="file" id="impFile" accept="application/json,.json" hidden>
         <div class="hint">Отметки хранятся в браузере этого устройства. Чтобы перенести на телефон (или обратно) — экспорт на одном, импорт на другом.</div>
-        <label style="margin-top:12px">Агент (Gemini API)</label>
+        <label style="margin-top:12px">Агент (API-ключ)</label>
         <div class="keyrow">
-          <input type="password" id="apiKey" placeholder="Ключ Gemini API (бесплатный с aistudio.google.com)">
+          <input type="password" id="apiKey" placeholder="Ключ API (Gemini, OpenAI, OpenRouter…)">
+        </div>
+        <div class="keyrow">
+          <input type="text" id="apiBase" placeholder="https://generativelanguage.googleapis.com/v1beta">
+          <input type="text" id="apiModel" placeholder="gemini-2.0-flash" style="max-width:190px">
           <button class="linkbtn" id="saveKey" style="margin-top:0">Сохранить</button>
         </div>
         <div class="hint" id="keyState"></div>
@@ -593,19 +597,33 @@ elImpFile.addEventListener('change', function () {
 });
 
 /* ---------- агент ---------- */
-var MODEL = 'gemini-2.0-flash';
 var elPanel = $('#aiPanel'), elAiText = $('#aiText'), elAiSpin = $('#aiSpin'), elAiErr = $('#aiErr'), elAiWho = $('#aiWho');
-var elKey = $('#apiKey'), elKeyState = $('#keyState');
+var elKey = $('#apiKey'), elKeyState = $('#keyState'), elBase = $('#apiBase'), elModel = $('#apiModel');
 var aiLead = null;
+var DEF_BASE = 'https://generativelanguage.googleapis.com/v1beta';
+var DEF_MODEL = 'gemini-2.0-flash';
 
-function getKey() { return localStorage.getItem('wa_key') || ''; }
-function updateKeyState() {
-  elKeyState.textContent = getKey() ? 'Ключ сохранён в этом браузере.' : 'Без ключа агент не работает: получи бесплатный на aistudio.google.com и вставь сюда.';
+function getCfg() {
+  return {
+    key: localStorage.getItem('wa_key') || '',
+    base: localStorage.getItem('wa_base') || DEF_BASE,
+    model: localStorage.getItem('wa_model') || DEF_MODEL
+  };
 }
-elKey.value = getKey();
+function updateKeyState() {
+  var c = getCfg();
+  elKeyState.textContent = c.key
+    ? 'Ключ сохранён (' + c.model + ').'
+    : 'Без ключа агент не работает. Gemini бесплатно: aistudio.google.com → Get API key.';
+}
+elKey.value = getCfg().key;
+elBase.value = getCfg().base;
+elModel.value = getCfg().model;
 updateKeyState();
 $('#saveKey').addEventListener('click', function () {
   localStorage.setItem('wa_key', elKey.value.trim());
+  localStorage.setItem('wa_base', elBase.value.trim() || DEF_BASE);
+  localStorage.setItem('wa_model', elModel.value.trim() || DEF_MODEL);
   updateKeyState();
   showToast('Ключ сохранён');
 });
@@ -641,17 +659,30 @@ function buildPrompt(it, action) {
 }
 
 async function askAgent(prompt) {
-  var key = getKey();
-  if (!key) throw new Error('Сначала сохрани ключ Gemini в панели сверху');
-  var r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + MODEL + ':generateContent?key=' + encodeURIComponent(key), {
+  var cfg = getCfg();
+  if (!cfg.key) throw new Error('Сначала сохрани API-ключ в панели сверху');
+  var r, j;
+  var base = cfg.base.replace(/[/]+$/, '');
+  if (/googleapis.com/.test(cfg.base)) {
+    r = await fetch(base + '/models/' + encodeURIComponent(cfg.model) + ':generateContent?key=' + encodeURIComponent(cfg.key), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+    });
+    j = await r.json();
+    if (!r.ok) throw new Error((j.error && j.error.message) || ('Ошибка ' + r.status));
+    var parts = (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || [];
+    return parts.map(function (p) { return p.text || ''; }).join('').trim();
+  }
+  /* OpenAI-совместимые: OpenAI, OpenRouter, Groq и т.п. */
+  r = await fetch(base + '/chat/completions', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + cfg.key },
+    body: JSON.stringify({ model: cfg.model, messages: [{ role: 'user', content: prompt }] })
   });
-  var j = await r.json();
+  j = await r.json();
   if (!r.ok) throw new Error((j.error && j.error.message) || ('Ошибка ' + r.status));
-  var parts = (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || [];
-  return parts.map(function (p) { return p.text || ''; }).join('').trim();
+  return ((j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '').trim();
 }
 
 async function runAgent(wa, action) {
