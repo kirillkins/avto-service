@@ -1020,11 +1020,29 @@ h2{font-size:clamp(1.95rem,3.5vw,3.3rem);font-weight:800;line-height:1.02;letter
           io.unobserve(entry.target);
         }
       });
-    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+    }, { rootMargin: '0px 0px -4% 0px', threshold: 0.01 });
     revealItems.forEach(function (el) { io.observe(el); });
   } else {
     revealItems.forEach(function (el) { el.classList.add('in'); });
   }
+
+  /* страховка: если браузер пропустил появление при быстрой прокрутке */
+  var sweepTick = false;
+  function sweepReveal() {
+    sweepTick = false;
+    document.querySelectorAll('.reveal:not(.in)').forEach(function (el) {
+      var r = el.getBoundingClientRect();
+      if (r.top < window.innerHeight * 0.98 && r.bottom > 0) el.classList.add('in');
+    });
+  }
+  function onSweep() {
+    if (sweepTick) return;
+    sweepTick = true;
+    (window.requestAnimationFrame || window.setTimeout)(sweepReveal, 16);
+  }
+  window.addEventListener('scroll', onSweep, { passive: true });
+  window.addEventListener('resize', onSweep);
+  onSweep();
 
   /* ---------- услуга из карточки в форму ---------- */
   var serviceSelect = document.getElementById('service');
