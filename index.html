@@ -1032,7 +1032,7 @@ h2{font-size:clamp(1.95rem,3.5vw,3.3rem);font-weight:800;line-height:1.02;letter
     sweepTick = false;
     document.querySelectorAll('.reveal:not(.in)').forEach(function (el) {
       var r = el.getBoundingClientRect();
-      if (r.top < window.innerHeight * 0.98 && r.bottom > 0) el.classList.add('in');
+      if (r.top < window.innerHeight * 0.98) el.classList.add('in');
     });
   }
   function onSweep() {
