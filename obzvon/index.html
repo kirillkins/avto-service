@@ -131,6 +131,7 @@
       <button class="chip on" data-m="today">Сегодня</button>
       <button class="chip" data-m="all">Все</button>
       <button class="chip" data-m="sent">Мои клиенты</button>
+      <button class="chip" data-m="tg">С Telegram</button>
       <button class="chip" data-m="skipped">Пропущено</button>
     </div>
     <button class="chip more" id="more">+ Ещё 30</button>
@@ -262,6 +263,7 @@ function card(it) {
     : '<span class="tag wait">ждёт ответа</span>';
   h += '</div>';
   h += '<div class="meta"><b>' + esc(it.city) + '</b> · ' + esc(it.phone) +
+       (it.tg ? ' · ' + esc('@' + it.tg) : '') +
        (it.rating ? ' · ★ ' + esc(it.rating) : '') +
        (it.reviews ? ' (' + esc(it.reviews) + ')' : '') + '</div>';
   h += '<div class="meta">' + esc(it.address) + '</div></div>';
@@ -321,6 +323,8 @@ function render() {
   else if (mode === 'sent') rows = DATA.filter(function (it) { return sent[it.wa]; })
     .sort(function (a, b2) { return String(sent[b2.wa] || '').localeCompare(String(sent[a.wa] || '')) || a.city.localeCompare(b2.city, 'ru'); });
   else if (mode === 'skipped') rows = DATA.filter(function (it) { return skipped[it.wa]; });
+  else if (mode === 'tg') rows = DATA.filter(function (it) { return it.tg; })
+    .sort(function (a, b2) { return (sent[a.wa] ? 1 : 0) - (sent[b2.wa] ? 1 : 0) || a.name.localeCompare(b2.name, 'ru'); });
   else rows = DATA.slice();
 
   if (term) {
