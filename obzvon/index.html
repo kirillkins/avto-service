@@ -127,8 +127,8 @@
           <input type="password" id="apiKey" placeholder="Ключ API (Gemini, OpenAI, OpenRouter…)">
         </div>
         <div class="keyrow">
-          <input type="text" id="apiBase" placeholder="https://generativelanguage.googleapis.com/v1beta">
-          <input type="text" id="apiModel" placeholder="gemini-2.0-flash" style="max-width:190px">
+          <input type="text" id="apiBase" placeholder="https://openrouter.ai/api/v1">
+          <input type="text" id="apiModel" placeholder="google/gemma-4-31b-it:free" style="max-width:190px">
           <button class="linkbtn" id="saveKey" style="margin-top:0">Сохранить</button>
         </div>
         <div class="hint" id="keyState"></div>
@@ -600,8 +600,8 @@ elImpFile.addEventListener('change', function () {
 var elPanel = $('#aiPanel'), elAiText = $('#aiText'), elAiSpin = $('#aiSpin'), elAiErr = $('#aiErr'), elAiWho = $('#aiWho');
 var elKey = $('#apiKey'), elKeyState = $('#keyState'), elBase = $('#apiBase'), elModel = $('#apiModel');
 var aiLead = null;
-var DEF_BASE = 'https://generativelanguage.googleapis.com/v1beta';
-var DEF_MODEL = 'gemini-2.0-flash';
+var DEF_BASE = 'https://openrouter.ai/api/v1';
+var DEF_MODEL = 'google/gemma-4-31b-it:free';
 
 function getCfg() {
   return {
@@ -614,7 +614,7 @@ function updateKeyState() {
   var c = getCfg();
   elKeyState.textContent = c.key
     ? 'Ключ сохранён (' + c.model + ').'
-    : 'Без ключа агент не работает. Gemini бесплатно: aistudio.google.com → Get API key.';
+    : 'Без ключа агент не работает. Бесплатный ключ: openrouter.ai → Keys → Create key.';
 }
 elKey.value = getCfg().key;
 elBase.value = getCfg().base;
