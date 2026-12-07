@@ -122,6 +122,9 @@ h2{font-size:clamp(1.95rem,3.5vw,3.3rem);font-weight:800;line-height:1.02;letter
 .quicknav a{flex:none;font-size:13px;line-height:1;padding:10px 14px;border:1px solid var(--line-2);border-radius:999px;text-decoration:none;color:var(--ink);background:var(--surface);white-space:nowrap}
 .quicknav a:hover{border-color:var(--ink)}
 .quicknav a.accent{background:var(--accent);border-color:var(--accent);color:#fff}
+.quicknav a:active{background:var(--accent-soft);border-color:var(--accent)}
+.quick-toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(10px);background:var(--ink);color:#fff;padding:11px 18px;border-radius:999px;font-size:13px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:90;max-width:88vw;text-align:center}
+.quick-toast.on{opacity:1;transform:translateX(-50%)}
 .brand{display:inline-flex;align-items:center;gap:12px;flex:none;border-radius:10px;min-height:44px}
 .brand-mark{
   width:42px;height:42px;border-radius:12px;background:var(--ink);color:var(--paper);
@@ -518,14 +521,13 @@ h2{font-size:clamp(1.95rem,3.5vw,3.3rem);font-weight:800;line-height:1.02;letter
   </div>
 </header>
 
-<nav class="quicknav" aria-label="Быстрый доступ к услугам">
-  <a href="#booking" class="accent" data-service="ТО и замена масла">Записаться</a>
+<nav class="quicknav" aria-label="Быстрый доступ">
+  <a href="#booking" class="accent">Записаться</a>
   <a href="#booking" data-service="ТО и замена масла">ТО и масло</a>
   <a href="#booking" data-service="Компьютерная диагностика">Диагностика</a>
-  <a href="#booking" data-service="Тормозная система">Тормоза</a>
-  <a href="#booking" data-service="Подвеска и рулевое">Подвеска</a>
-  <a href="#booking" data-service="Двигатель и ГРМ">Двигатель</a>
   <a href="#booking" data-service="Шиномонтаж и хранение">Шины</a>
+  <a href="#services">Все услуги</a>
+  <a href="tel:+79286140700">Позвонить</a>
 </nav>
 
 <main id="main">
@@ -1065,6 +1067,18 @@ h2{font-size:clamp(1.95rem,3.5vw,3.3rem);font-weight:800;line-height:1.02;letter
 
   /* ---------- услуга из карточки в форму ---------- */
   var serviceSelect = document.getElementById('service');
+  var toastEl = null, toastTimer = null;
+  function toast(text) {
+    if (!toastEl) {
+      toastEl = document.createElement('div');
+      toastEl.className = 'quick-toast';
+      document.body.appendChild(toastEl);
+    }
+    toastEl.textContent = text;
+    toastEl.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('on'); }, 2200);
+  }
   document.querySelectorAll('[data-service]').forEach(function (card) {
     card.addEventListener('click', function () {
       var value = card.getAttribute('data-service');
@@ -1072,7 +1086,9 @@ h2{font-size:clamp(1.95rem,3.5vw,3.3rem);font-weight:800;line-height:1.02;letter
       var match = Array.prototype.slice.call(serviceSelect.options).some(function (opt) {
         return opt.value === value || opt.textContent === value;
       });
-      if (match) serviceSelect.value = value;
+      if (!match) serviceSelect.add(new Option(value, value), serviceSelect.options.length);
+      serviceSelect.value = value;
+      toast('Выбрано: ' + value);
     });
   });
 
