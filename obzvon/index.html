@@ -280,7 +280,8 @@ function card(it) {
     h += '<a class="btn tg" href="' + tgHref + '" target="_blank" rel="noopener" data-mark="' + esc(it.wa) + '">Telegram</a>';
   }
   h += '<button class="btn copy" data-copy="' + esc(it.wa) + '">Копировать текст</button>';
-  h += '<a class="btn max" href="https://web.max.ru" target="_blank" rel="noopener" data-max="' + esc(it.wa) + '">MAX</a>';
+  var maxHref = IS_DESK ? 'max://' : 'https://max.ru';
+  h += '<a class="btn max" href="' + maxHref + '" target="_blank" rel="noopener" data-max="' + esc(it.wa) + '">MAX</a>';
   h += '<a class="btn call" href="tel:' + esc(it.phone) + '">Позвонить</a>';
   h += '<button class="btn skip" data-skip="' + esc(it.wa) + '">Пропустить</button>';
   h += '</div>';
@@ -394,17 +395,12 @@ elList.addEventListener('click', function (e) {
   }
   var mx = e.target.closest('[data-max]');
   if (mx) {
-    e.preventDefault();
     var num = '+' + mx.getAttribute('data-max');
-    copyText(num);
-    var win = null;
-    try { win = window.open('https://web.max.ru', '_blank'); } catch (err) { win = null; }
-    if (win) {
-      showToast('Номер ' + num + ' скопирован — вставьте его в поиск MAX');
-    } else {
-      showToast('Открываю MAX. Номер ' + num + ' скопирован');
-      setTimeout(function () { location.href = 'https://web.max.ru'; }, 700);
-    }
+    var itm = byWa(mx.getAttribute('data-max'));
+    var okCopy = itm ? copyText(message(itm)) : false;
+    showToast(okCopy
+      ? 'Текст скопирован. В MAX найдите чат с ' + num + ' и вставьте (Ctrl+V)'
+      : 'Открываю MAX. Текст — кнопкой «Копировать текст»');
     return;
   }
   var ok = e.target.closest('[data-ok]');
