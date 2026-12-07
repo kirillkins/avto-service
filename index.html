@@ -1292,19 +1292,6 @@ h2{font-size:clamp(1.95rem,3.5vw,3.3rem);font-weight:800;line-height:1.02;letter
       grid.appendChild(a);
     });
   }
-
-  /* те же услуги в быстрой панели */
-  var qn=document.querySelector('.quicknav');
-  if(qn&&srv.length){
-    srv.forEach(function(s){
-      var a=document.createElement('a');
-      a.setAttribute('href','#booking');
-      a.setAttribute('data-service',s);
-      a.textContent=s;
-      a.addEventListener('click',function(){var sel=document.getElementById('service');if(sel)sel.value=s;});
-      qn.appendChild(a);
-    });
-  }
 })();
 </script>
 <!-- LEAD_MAP_END -->
