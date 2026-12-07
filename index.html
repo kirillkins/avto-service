@@ -1058,6 +1058,10 @@ h2{font-size:clamp(1.95rem,3.5vw,3.3rem);font-weight:800;line-height:1.02;letter
   window.addEventListener('scroll', onSweep, { passive: true });
   window.addEventListener('resize', onSweep);
   onSweep();
+  /* страховка: через 5 секунд показываем всё, что осталось скрытым */
+  setTimeout(function () {
+    document.querySelectorAll('.reveal:not(.in)').forEach(function (el) { el.classList.add('in'); });
+  }, 5000);
 
   /* ---------- услуга из карточки в форму ---------- */
   var serviceSelect = document.getElementById('service');
