@@ -74,6 +74,18 @@
   .btn.rep.on{background:rgba(37,211,102,.16);color:#7ee2a8;border-color:rgba(37,211,102,.35)}
   .btn.max{background:#6B4EFF;color:#fff}
   .btn.copy{background:#1b2129;color:var(--dim);border-color:var(--line)}
+  .btn.ai{background:#2a2140;color:#c9b6ff;border-color:#443380}
+  .btn.ai:hover{background:#332851}
+  .keyrow{display:flex;gap:8px;margin-top:10px}
+  .keyrow input{flex:1;background:#0a0c0f;border:1px solid var(--line);color:var(--txt);border-radius:9px;padding:10px 12px;font:inherit;font-size:13px}
+  .keyrow input:focus{outline:none;border-color:var(--accent)}
+  .aipanel{position:fixed;left:50%;bottom:16px;transform:translateX(-50%) translateY(20px);width:min(760px,calc(100vw - 24px));background:var(--panel);border:1px solid #443380;border-radius:14px;padding:14px;z-index:95;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;box-shadow:0 20px 60px -20px rgba(0,0,0,.7)}
+  .aipanel.on{opacity:1;pointer-events:auto;transform:translateX(-50%)}
+  .aipanel h3{margin:0 0 8px;font-size:14px;display:flex;justify-content:space-between;align-items:center}
+  .aipanel h3 span{color:var(--dim);font-weight:400;font-size:12px}
+  .aipanel textarea{width:100%;min-height:120px;background:#0a0c0f;border:1px solid var(--line);color:var(--txt);border-radius:9px;padding:10px 12px;font:inherit;font-size:13px;resize:vertical}
+  .aipanel .acts{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap}
+  .aipanel .spinner{color:var(--dim);font-size:13px;padding:20px 0}
   .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(10px);background:var(--accent);color:#fff;padding:11px 18px;border-radius:999px;font-size:13px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:90;max-width:88vw;text-align:center;box-shadow:0 12px 30px -12px rgba(0,0,0,.6)}
   .toast.on{opacity:1;transform:translateX(-50%)}
   .chip.more{border-color:rgba(255,90,31,.5);color:#ff8a5c}
@@ -110,6 +122,12 @@
         <button class="linkbtn" id="imp">Импорт с другого устройства</button>
         <input type="file" id="impFile" accept="application/json,.json" hidden>
         <div class="hint">Отметки хранятся в браузере этого устройства. Чтобы перенести на телефон (или обратно) — экспорт на одном, импорт на другом.</div>
+        <label style="margin-top:12px">Агент (Gemini API)</label>
+        <div class="keyrow">
+          <input type="password" id="apiKey" placeholder="Ключ Gemini API (бесплатный с aistudio.google.com)">
+          <button class="linkbtn" id="saveKey" style="margin-top:0">Сохранить</button>
+        </div>
+        <div class="hint" id="keyState"></div>
       </div>
       <div>
         <label>Текст сообщения</label>
@@ -140,6 +158,18 @@
   </div>
 
   <div class="list" id="list"></div>
+</div>
+
+<div class="aipanel" id="aiPanel" aria-live="polite">
+  <h3><b>Агент</b> <span id="aiWho"></span> <button class="btn copy" id="aiClose" style="padding:4px 8px">Закрыть</button></h3>
+  <div class="spinner" id="aiSpin" hidden>Думаю…</div>
+  <textarea id="aiText" rows="6" placeholder="Здесь появится текст агента"></textarea>
+  <div class="acts">
+    <button class="btn wa" id="aiUse">Подставить в сообщение</button>
+    <button class="btn copy" id="aiCopy">Копировать</button>
+    <button class="btn copy" id="aiSend" hidden>Отправить макет</button>
+  </div>
+  <div class="hint" id="aiErr" style="color:#ff8a5c"></div>
 </div>
 
 <script>
@@ -280,17 +310,19 @@ function card(it) {
     h += '<a class="btn tg" href="' + tgHref + '" target="_blank" rel="noopener" data-mark="' + esc(it.wa) + '">Telegram</a>';
   }
   h += '<button class="btn copy" data-copy="' + esc(it.wa) + '">Копировать текст</button>';
+  h += '<button class="btn ai" data-ai="rewrite" data-wa="' + esc(it.wa) + '">Переписать</button>';
   var maxHref = IS_DESK ? 'max://' : 'https://max.ru';
   h += '<a class="btn max" href="' + maxHref + '" target="_blank" rel="noopener" data-max="' + esc(it.wa) + '">MAX</a>';
   h += '<a class="btn call" href="tel:' + esc(it.phone) + '">Позвонить</a>';
   h += '<button class="btn skip" data-skip="' + esc(it.wa) + '">Пропустить</button>';
   h += '</div>';
-  h += '<details class="msgbox"><summary>Текст сообщения (для Telegram, MAX, ВК)</summary><textarea readonly rows="6">' + esc(text) + '</textarea></details>';
+  h += '<details class="msgbox"><summary>Текст сообщения (для Telegram, MAX, ВК)</summary><textarea readonly data-msg="' + esc(it.wa) + '" rows="6">' + esc(text) + '</textarea></details>';
 
   if (isSent) {
     var mock = it.short || demoUrl(it);
     h += '<div class="reply">';
     h += '<button class="btn rep' + (replied[it.wa] ? ' on' : '') + '" data-rep="' + esc(it.wa) + '">' + (replied[it.wa] ? '✓ Ответил' : 'Ответил') + '</button>';
+    h += '<button class="btn ai" data-ai="reply" data-wa="' + esc(it.wa) + '">Ответ клиенту</button>';
     if (mock) {
       var rt = 'Вот, гляньте с телефона: ' + mock + '\nЕсли понравится — скажу цену и поставлю на ваш домен.';
       var rw = IS_DESK
@@ -383,6 +415,11 @@ elList.addEventListener('click', function (e) {
   if (cp) {
     var itc = byWa(cp.getAttribute('data-copy'));
     if (itc) { copyText(message(itc)); showToast('Текст скопирован'); }
+    return;
+  }
+  var ai = e.target.closest('[data-ai]');
+  if (ai) {
+    runAgent(ai.getAttribute('data-wa'), ai.getAttribute('data-ai'));
     return;
   }
   var tgc = e.target.closest('[data-tgcopy]');
@@ -553,6 +590,100 @@ elImpFile.addEventListener('change', function () {
     }
   };
   rd.readAsText(f);
+});
+
+/* ---------- агент ---------- */
+var MODEL = 'gemini-2.0-flash';
+var elPanel = $('#aiPanel'), elAiText = $('#aiText'), elAiSpin = $('#aiSpin'), elAiErr = $('#aiErr'), elAiWho = $('#aiWho');
+var elKey = $('#apiKey'), elKeyState = $('#keyState');
+var aiLead = null;
+
+function getKey() { return localStorage.getItem('wa_key') || ''; }
+function updateKeyState() {
+  elKeyState.textContent = getKey() ? 'Ключ сохранён в этом браузере.' : 'Без ключа агент не работает: получи бесплатный на aistudio.google.com и вставь сюда.';
+}
+elKey.value = getKey();
+updateKeyState();
+$('#saveKey').addEventListener('click', function () {
+  localStorage.setItem('wa_key', elKey.value.trim());
+  updateKeyState();
+  showToast('Ключ сохранён');
+});
+
+function leadInfo(it) {
+  return 'Компания: ' + it.name +
+    '\nГород: ' + it.city +
+    '\nТелефон: ' + it.phone +
+    '\nРейтинг: ' + (it.rating || 'нет') + ' ' + (it.reviews || '') +
+    '\nАдрес: ' + (it.address || '') +
+    '\nTelegram: ' + (it.tg ? '@' + it.tg : 'нет') +
+    '\nСайт: ' + (it.site || 'нет') +
+    '\nУслуги: ' + (it.services || 'нет данных');
+}
+
+function buildPrompt(it, action) {
+  if (action === 'reply') {
+    return 'Ты помогаешь веб-разработчику из России, который предлагает сайты автосервисам.\n\n' +
+      'Данные лида:\n' + leadInfo(it) + '\n\n' +
+      'Наше первое сообщение:\n' + message(it) + '\n\n' +
+      'Ответ клиента:\n' + (notes[it.wa] || '(клиент ответил, текст не записан)') + '\n\n' +
+      'Напиши короткий ответ разработчика: вежливо, по-человечески, до 400 символов. ' +
+      'Ес��и просят цену или подробности — скажи, что макет уже готов, и предложи прислать ссылку. ' +
+      'Если сомневаются — предложи посмотреть бесплатно, без обязательств. ' +
+      'Не выдумывай цены, сроки и адреса. Верни только текст ответа.';
+  }
+  return 'Ты помогаешь веб-разработчику из России писать первое сообщение владельцу автосервиса в мессенджере.\n\n' +
+    'Данные лида:\n' + leadInfo(it) + '\n\n' +
+    'Текущее сообщение:\n' + message(it) + '\n\n' +
+    'Перепиши его: живо, по-человечески, без канцелярита, до 700 символов, без ссылок и без названия города. ' +
+    'Сохрани конкретные факты: название, рейтинг, число отзывов и цитату из отзыва, если она есть. Не выдумывай факты. ' +
+    'Закончи коротким вопросом вроде «Скинуть?». Верни только текст сообщения.';
+}
+
+async function askAgent(prompt) {
+  var key = getKey();
+  if (!key) throw new Error('Сначала сохрани ключ Gemini в панели сверху');
+  var r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + MODEL + ':generateContent?key=' + encodeURIComponent(key), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+  });
+  var j = await r.json();
+  if (!r.ok) throw new Error((j.error && j.error.message) || ('Ошибка ' + r.status));
+  var parts = (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || [];
+  return parts.map(function (p) { return p.text || ''; }).join('').trim();
+}
+
+async function runAgent(wa, action) {
+  var it = byWa(wa);
+  if (!it) return;
+  aiLead = wa;
+  elAiWho.textContent = it.name;
+  elAiErr.textContent = '';
+  elAiText.value = '';
+  elAiSpin.hidden = false;
+  elPanel.classList.add('on');
+  try {
+    elAiText.value = await askAgent(buildPrompt(it, action));
+  } catch (err) {
+    elAiErr.textContent = String(err.message || err);
+  } finally {
+    elAiSpin.hidden = true;
+  }
+}
+
+$('#aiClose').addEventListener('click', function () { elPanel.classList.remove('on'); });
+$('#aiCopy').addEventListener('click', function () {
+  if (!elAiText.value) return;
+  copyText(elAiText.value);
+  showToast('Текст скопирован');
+});
+$('#aiUse').addEventListener('click', function () {
+  if (!aiLead || !elAiText.value) return;
+  var ta = document.querySelector('[data-msg="' + aiLead + '"]');
+  if (ta) ta.value = elAiText.value;
+  copyText(elAiText.value);
+  showToast('Подставлено в сообщение и скопировано');
 });
 
 render();
