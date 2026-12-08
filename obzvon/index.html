@@ -73,6 +73,7 @@
   .btn.rep{background:#1b2129;color:var(--dim);border-color:var(--line)}
   .btn.rep.on{background:rgba(37,211,102,.16);color:#7ee2a8;border-color:rgba(37,211,102,.35)}
   .btn.max{background:#6B4EFF;color:#fff}
+  .btn.vk{background:#0077FF;color:#fff}
   .btn.copy{background:#1b2129;color:var(--dim);border-color:var(--line)}
   .btn.ai{background:#2a2140;color:#c9b6ff;border-color:#443380}
   .btn.ai:hover{background:#332851}
@@ -333,6 +334,8 @@ function card(it) {
   h += '<button class="btn ai" data-ai="rewrite" data-wa="' + esc(it.wa) + '">Переписать</button>';
   var maxHref = IS_DESK ? 'max://' : 'https://max.ru';
   h += '<a class="btn max" href="' + maxHref + '" target="_blank" rel="noopener" data-max="' + esc(it.wa) + '">MAX</a>';
+  var vkLink = (it.site && /vk.com/i.test(it.site)) ? it.site : 'https://vk.com/im';
+  h += '<a class="btn vk" href="' + esc(vkLink) + '" target="_blank" rel="noopener" data-vk="' + esc(it.wa) + '">ВК</a>';
   h += '<a class="btn call" href="tel:' + esc(it.phone) + '">Позвонить</a>';
   h += '<button class="btn skip" data-skip="' + esc(it.wa) + '">Пропустить</button>';
   h += '</div>';
@@ -469,6 +472,13 @@ elList.addEventListener('click', function (e) {
     showToast(okCopy
       ? 'Текст скопирован. В MAX найдите чат с ' + num + ' и вставьте (Ctrl+V)'
       : 'Открываю MAX. Текст — кнопкой «Копировать текст»');
+    return;
+  }
+  var vk = e.target.closest('[data-vk]');
+  if (vk) {
+    var itv = byWa(vk.getAttribute('data-vk'));
+    var okVk = itv ? copyText(message(itv)) : false;
+    showToast(okVk ? 'Текст скопирован — вставьте в чат ВК (Ctrl+V)' : 'Текст — кнопкой «Копировать текст»');
     return;
   }
   var ok = e.target.closest('[data-ok]');
