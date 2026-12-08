@@ -206,7 +206,12 @@
     });
     document.querySelectorAll('a[href^="tel:"]').forEach(function (a) { a.setAttribute('href', 'tel:+' + id); });
     document.querySelectorAll('a[href*="wa.me"], a[href*="whatsapp"]').forEach(function (a) { a.setAttribute('href', 'https://wa.me/' + id); });
-    if (document.title && document.title.indexOf('Снегосервис') > -1) document.title = document.title.split('Снегосервис').join(L.n);
+    if (document.title) {
+      var tt = document.title;
+      if (L.n) tt = tt.split('Снегосервис').join(L.n);
+      if (L.c) tt = tt.split('в Москве и МО').join('в г. ' + L.c);
+      if (tt !== document.title) document.title = tt;
+    }
   }
   patchText();
   var tries = 0, iv = setInterval(function () { patchText(); if (++tries > 20) clearInterval(iv); }, 500);
