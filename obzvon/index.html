@@ -92,6 +92,7 @@
   .chip.more:hover{background:rgba(255,90,31,.12)}
   .fsel{background:#0f1318;border:1px solid var(--line);color:var(--txt);border-radius:999px;padding:8px 12px;font:inherit;font-size:13px;outline:none;cursor:pointer}
   .fsel:focus{border-color:var(--accent)}
+  .maplink{color:#6fb1ff;text-decoration:none;border-bottom:1px dashed rgba(111,177,255,.5)}
   .tag.demo{background:rgba(255,90,31,.14);color:#ff8a5c}
   .empty{color:var(--dim);text-align:center;padding:50px 10px;font-size:14px}
   @media(max-width:720px){
@@ -312,7 +313,8 @@ function card(it) {
        (it.tg ? ' · ' + esc('@' + it.tg) : '') +
        (it.rating ? ' · ★ ' + esc(it.rating) : '') +
        (it.reviews ? ' (' + esc(it.reviews) + ')' : '') + '</div>';
-  h += '<div class="meta">' + esc(it.address) + '</div></div>';
+  h += '<div class="meta">' + esc(it.address) +
+       (it.maps ? ' · <a class="maplink" href="' + esc(it.maps) + '" target="_blank" rel="noopener">на карте</a>' : '') + '</div></div>';
 
   h += '<div class="acts">';
   h += '<button class="btn ok' + (isSent ? ' on' : '') + '" data-ok="' + esc(it.wa) + '">' + (isSent ? '✓ Отправлено' : 'Отметить') + '</button>';
