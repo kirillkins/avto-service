@@ -160,6 +160,8 @@
       <button class="chip" data-m="skipped">Пропущено</button>
     </div>
     <button class="chip more" id="more">+ Ещё 30</button>
+    <button class="chip" id="nAuto" data-n="автосервис">Автосервисы</button>
+    <button class="chip" id="nSnow" data-n="уборка снега">Уборка снега</button>
     <input id="q" placeholder="Поиск: название, город, телефон…">
     <select id="fCity" class="fsel" aria-label="Город"><option value="">Все города</option></select>
     <select id="fRating" class="fsel" aria-label="Рейтинг">
@@ -212,7 +214,7 @@ var replied = load('wa_replied', {});
 var notes = load('wa_notes', {});
 var batch = load(BATCH_KEY, null);
 var mode = 'today';
-var fTg = false, fMob = false;
+var fTg = false, fMob = false, fNiche = '';
 
 function interleave(list) {
   var byCity = new Map();
@@ -380,6 +382,8 @@ function render() {
 
   var minR = Number(elRating.value) || 0;
   rows = rows.filter(function (it) {
+    if (fNiche === 'уборка снега' && it.niche !== 'уборка снега') return false;
+    if (fNiche === 'автосервис' && it.niche === 'уборка снега') return false;
     if (elCity.value && it.city !== elCity.value) return false;
     if (minR && (parseFloat(String(it.rating).replace(',', '.')) || 0) < minR) return false;
     if (fTg && !it.tg) return false;
@@ -535,6 +539,18 @@ elCity.addEventListener('change', render);
 elRating.addEventListener('change', render);
 elTg.addEventListener('click', function () { fTg = !fTg; elTg.classList.toggle('on', fTg); render(); });
 elMob.addEventListener('click', function () { fMob = !fMob; elMob.classList.toggle('on', fMob); render(); });
+
+/* вкладки ниш: Автосервисы / Уборка снега */
+document.querySelectorAll('[data-n]').forEach(function (chip) {
+  chip.addEventListener('click', function () {
+    var n = chip.getAttribute('data-n');
+    fNiche = fNiche === n ? '' : n;
+    document.querySelectorAll('[data-n]').forEach(function (x) {
+      x.classList.toggle('on', x.getAttribute('data-n') === fNiche);
+    });
+    render();
+  });
+});
 
 /* взять ещё 30 из общего списка */
 document.getElementById('more').addEventListener('click', function () {
