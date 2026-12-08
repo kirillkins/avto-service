@@ -180,17 +180,20 @@
 (function () {
   var P = new URLSearchParams(location.search);
   var id = String(P.get('id') || P.get('tel') || '').replace(/\D/g, '');
-  var L = (window.SNOW_LEADS || {})[id];
-  if (!L) return;
+  var L = (window.SNOW_LEADS || {})[id] || {};
+  var brand = P.get('brand') || L.n || '';
+  var city = P.get('city') || L.c || '';
+  var addr = P.get('addr') || (P.get('city') && L.c && L.a ? L.a.split(L.c).join(P.get('city')) : L.a) || '';
+  if (!id && !brand) return;
   var fmt = function (t) { var d = String(t).replace(/\D/g, '').replace(/^8/, '7').slice(-10); return d.length === 10 ? '+7 (' + d.slice(0, 3) + ') ' + d.slice(3, 6) + '-' + d.slice(6, 8) + '-' + d.slice(8) : ''; };
   var phone = fmt(id);
   var pairs = [
-    ['г. Москва, ул. Автомобильный проезд 9с2', L.a],
-    ['В МОСКВЕ И МОСКОВСКОЙ ОБЛАСТИ', 'В Г. ' + String(L.c || '').toUpperCase()],
-    ['в Москве и МО', 'в г. ' + (L.c || '')],
-    ['Москва и МО', 'г. ' + (L.c || '')],
-    ['Снегосервис', L.n],
-    ['СНЕГОСЕРВИС', String(L.n || '').toUpperCase()],
+    ['г. Москва, ул. Автомобильный проезд 9с2', addr],
+    ['В МОСКВЕ И МОСКОВСКОЙ ОБЛАСТИ', 'В Г. ' + String(city).toUpperCase()],
+    ['в Москве и МО', 'в г. ' + city],
+    ['Москва и МО', 'г. ' + city],
+    ['Снегосервис', brand],
+    ['СНЕГОСЕРВИС', String(brand).toUpperCase()],
     ['+7 499 380-63-99', phone],
     ['+7 495 777-77-77', phone]
   ];
@@ -208,8 +211,8 @@
     document.querySelectorAll('a[href*="wa.me"], a[href*="whatsapp"]').forEach(function (a) { a.setAttribute('href', 'https://wa.me/' + id); });
     if (document.title) {
       var tt = document.title;
-      if (L.n) tt = tt.split('Снегосервис').join(L.n);
-      if (L.c) tt = tt.split('в Москве и МО').join('в г. ' + L.c);
+      if (brand) tt = tt.split('Снегосервис').join(brand);
+      if (city) tt = tt.split('в Москве и МО').join('в г. ' + city);
       if (tt !== document.title) document.title = tt;
     }
   }
@@ -224,7 +227,7 @@
     e.stopPropagation();
     var fd = new FormData(f), parts = [];
     fd.forEach(function (v, k) { if (String(v).trim()) parts.push(k + ': ' + v); });
-    var text = 'Заявка с сайта «' + L.n + '»\n' + parts.join('\n');
+    var text = 'Заявка с сайта «' + (brand || 'снегосервис') + '»\n' + parts.join('\n');
     window.open('https://wa.me/' + id + '?text=' + encodeURIComponent(text), '_blank');
   }, true);
 })();
