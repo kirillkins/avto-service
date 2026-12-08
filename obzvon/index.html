@@ -90,6 +90,8 @@
   .toast.on{opacity:1;transform:translateX(-50%)}
   .chip.more{border-color:rgba(255,90,31,.5);color:#ff8a5c}
   .chip.more:hover{background:rgba(255,90,31,.12)}
+  .fsel{background:#0f1318;border:1px solid var(--line);color:var(--txt);border-radius:999px;padding:8px 12px;font:inherit;font-size:13px;outline:none;cursor:pointer}
+  .fsel:focus{border-color:var(--accent)}
   .tag.demo{background:rgba(255,90,31,.14);color:#ff8a5c}
   .empty{color:var(--dim);text-align:center;padding:50px 10px;font-size:14px}
   @media(max-width:720px){
@@ -158,6 +160,14 @@
     </div>
     <button class="chip more" id="more">+ Ещё 30</button>
     <input id="q" placeholder="Поиск: название, город, телефон…">
+    <select id="fCity" class="fsel" aria-label="Город"><option value="">Все города</option></select>
+    <select id="fRating" class="fsel" aria-label="Рейтинг">
+      <option value="0">Любой рейтинг</option>
+      <option value="4">4,0+</option>
+      <option value="4.5">4,5+</option>
+    </select>
+    <button class="chip" id="fTg" data-f="tg">Есть Telegram</button>
+    <button class="chip" id="fMob" data-f="mob">Только мобильные</button>
     <span class="count" id="count"></span>
   </div>
 
@@ -186,6 +196,7 @@ const DEFAULT_DEMO = "https://kirillkins.github.io/avto-service/";
 const $ = function (s) { return document.querySelector(s); };
 const elDemo = $('#demo'), elTpl = $('#tpl'), elQ = $('#q'), elList = $('#list'), elCount = $('#count');
 const elBar = $('#bar'), elStat = $('#stat'), elMode = $('#mode'), elUse = $('#usetext'), elVar = $('#varied'), elDl = $('#dl');
+const elCity = $('#fCity'), elRating = $('#fRating'), elTg = $('#fTg'), elMob = $('#fMob');
 
 const TODAY = new Date().toISOString().slice(0, 10);
 const BATCH_KEY = 'wa_batch_' + TODAY;
@@ -200,6 +211,7 @@ var replied = load('wa_replied', {});
 var notes = load('wa_notes', {});
 var batch = load(BATCH_KEY, null);
 var mode = 'today';
+var fTg = false, fMob = false;
 
 function interleave(list) {
   var byCity = new Map();
@@ -364,6 +376,15 @@ function render() {
     .sort(function (a, b2) { return (sent[a.wa] ? 1 : 0) - (sent[b2.wa] ? 1 : 0) || a.name.localeCompare(b2.name, 'ru'); });
   else rows = DATA.slice();
 
+  var minR = Number(elRating.value) || 0;
+  rows = rows.filter(function (it) {
+    if (elCity.value && it.city !== elCity.value) return false;
+    if (minR && (parseFloat(String(it.rating).replace(',', '.')) || 0) < minR) return false;
+    if (fTg && !it.tg) return false;
+    if (fMob && !isMobile(it)) return false;
+    return true;
+  });
+
   if (term) {
     rows = rows.filter(function (it) {
       return (it.name + ' ' + it.city + ' ' + it.phone).toLowerCase().indexOf(term) !== -1;
@@ -502,6 +523,16 @@ elMode.addEventListener('click', function (e) {
   mode = c.getAttribute('data-m');
   render();
 });
+
+/* фильтры */
+var cityList = [];
+DATA.forEach(function (it) { if (it.city && cityList.indexOf(it.city) < 0) cityList.push(it.city); });
+cityList.sort(function (a, b) { return a.localeCompare(b, 'ru'); });
+cityList.forEach(function (c) { var o = document.createElement('option'); o.value = c; o.textContent = c; elCity.appendChild(o); });
+elCity.addEventListener('change', render);
+elRating.addEventListener('change', render);
+elTg.addEventListener('click', function () { fTg = !fTg; elTg.classList.toggle('on', fTg); render(); });
+elMob.addEventListener('click', function () { fMob = !fMob; elMob.classList.toggle('on', fMob); render(); });
 
 /* взять ещё 30 из общего списка */
 document.getElementById('more').addEventListener('click', function () {
