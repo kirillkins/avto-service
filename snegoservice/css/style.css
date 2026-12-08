@@ -4320,3 +4320,4 @@ html, body {
 .lp-chips li button:focus-visible { outline: 3px solid #ff6a00; outline-offset: 2px; }
 
 .lp-chips__more { border: 1px dashed #ffb27a; }
+:root{color-scheme:light}
