@@ -232,6 +232,18 @@ img{max-width:100%;display:block}a{color:inherit;text-decoration:none}ul{list-st
     .snowy.is-clean .snowy__layer { transition-duration: .01ms; }
 }
 
+/* Снег оставляем только в светлой теме: в тёмной летящие частицы смотрятся «грязно» и портят подачу */
+@media (prefers-color-scheme: dark) {
+    .snowy__layer,
+    .snowy__plow,
+    .snow-bit,
+    .e404__snowfall,
+    .e404__snow,
+    .pm-flakes {
+        display: none !important;
+    }
+}
+
 /* ===== Страница «Политика конфиденциальности» ===== */
 .pp-wrap {
     width: 100%;
