@@ -22,7 +22,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=mobile2">
 
   <script type="application/ld+json">
   {
@@ -100,24 +100,26 @@
 <!-- ============ HERO ============ -->
 <section class="hero">
   <picture class="hero__bg">
-    <source media="(max-width: 600px)" srcset="img/hero-mobile.webp">
+    <source media="(max-width: 767.98px)" srcset="img/hero-wide-mobile.webp">
     <img src="img/hero-1920.webp" srcset="img/hero-1280.webp 1280w, img/hero-1920.webp 1920w" sizes="100vw"
          alt="Автомобиль на подъёмнике в боксе автосервиса" width="1920" height="1072" fetchpriority="high">
   </picture>
   <div class="hero__overlay" aria-hidden="true"></div>
 
   <div class="container hero__content">
-    <a href="#reviews" class="hero__badge">
+    <a href="#reviews" class="hero__badge hero__desktop">
       <span class="star">★</span> 4.9 на Яндекс Картах <i>·</i> «Хорошее место 2026» <i>·</i> <span class="star">★</span> 5.0 в 2ГИС
     </a>
-    <h1 class="hero__title">Честный ремонт и&nbsp;обслуживание автомобилей в&nbsp;Уфе <span class="accent">без навязывания лишних услуг</span></h1>
-    <p class="hero__sub">
+    <a href="#reviews" class="hero__phone-only phone-scores"><span>★</span> 4.9 Яндекс Карты <i> / </i><span>★</span> 5.0 2ГИС</a>
+    <h1 class="hero__title"><span class="hero__desktop">Честный ремонт и&nbsp;обслуживание автомобилей в&nbsp;Уфе <span class="accent">без навязывания лишних услуг</span></span><span class="hero__phone-only">Ремонт авто в Уфе<br><span class="accent">без лишних услуг</span></span></h1>
+    <p class="hero__sub hero__desktop">
       <span>Диагностика от 500 ₽</span>
       <span>Удаление катализатора и прошивка</span>
       <span>Свой подбор запчастей</span>
       <span>Приём строго по записи</span>
       <span>Гарантия на работы</span>
     </p>
+    <p class="hero__phone-only phone-intro">Диагностика от 500 ₽. Объясним, что нужно исправить, и согласуем цену до ремонта.</p>
     <div class="hero__btns">
       <button class="btn btn--primary btn--lg js-open-modal" type="button">Записаться на ремонт</button>
       <a class="btn btn--ghost btn--lg js-wa js-wa-hello" href="https://wa.me/79273097102" target="_blank" rel="noopener">
