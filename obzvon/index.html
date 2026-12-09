@@ -88,6 +88,14 @@
   .aipanel .acts{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap}
   .aipanel .spinner{color:var(--dim);font-size:13px;padding:20px 0}
   .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(10px);background:var(--accent);color:#fff;padding:11px 18px;border-radius:999px;font-size:13px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:90;max-width:88vw;text-align:center;box-shadow:0 12px 30px -12px rgba(0,0,0,.6)}
+  .maxmodal{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:100;display:flex;align-items:center;justify-content:center;padding:16px}
+  .maxmodal[hidden]{display:none}
+  .maxcard{width:min(460px,100%);background:var(--panel);border:1px solid #3a2f6b;border-radius:16px;padding:18px;box-shadow:0 24px 80px -20px rgba(0,0,0,.8)}
+  .maxcard h3{margin:0 0 10px;font-size:17px}
+  .maxcard p{margin:0 0 8px;font-size:13px;color:var(--dim);line-height:1.55}
+  .maxcard .num{font-size:20px;font-weight:700;color:var(--txt);letter-spacing:.4px;margin:10px 0 14px}
+  .maxcard .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+  .maxcard .acts .btn{flex:1 1 auto;justify-content:center}
   .toast.on{opacity:1;transform:translateX(-50%)}
   .chip.more{border-color:rgba(255,90,31,.5);color:#ff8a5c}
   .chip.more:hover{background:rgba(255,90,31,.12)}
@@ -188,6 +196,22 @@
     <button class="btn copy" id="aiSend" hidden>Отправить макет</button>
   </div>
   <div class="hint" id="aiErr" style="color:#ff8a5c"></div>
+</div>
+
+<div class="maxmodal" id="maxModal" hidden>
+  <div class="maxcard" role="dialog" aria-modal="true" aria-labelledby="maxTitle">
+    <h3 id="maxTitle">Написать в MAX</h3>
+    <p>MAX не открывает чат по номеру и не подставляет текст. Номер уже скопирован — найдите чат вручную.</p>
+    <div class="num" id="maxPhone"></div>
+    <p><b>1.</b> Откройте MAX и вставьте номер в поиск.<br><b>2.</b> Нажмите «Скопировать текст».<br><b>3.</b> Вставьте текст в чат и отправьте.</p>
+    <div class="acts">
+      <a class="btn max" href="max://" id="maxOpen">Открыть MAX</a>
+      <a class="btn copy" href="https://web.max.ru" target="_blank" rel="noopener">Веб-версия</a>
+      <button class="btn copy" id="maxCopyPhone">Скопировать номер</button>
+      <button class="btn copy" id="maxCopyText">Скопировать текст</button>
+      <button class="btn" id="maxClose">Закрыть</button>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -332,8 +356,7 @@ function card(it) {
   }
   h += '<button class="btn copy" data-copy="' + esc(it.wa) + '">Копировать текст</button>';
   h += '<button class="btn ai" data-ai="rewrite" data-wa="' + esc(it.wa) + '">Переписать</button>';
-  var maxHref = IS_DESK ? 'max://' : 'https://max.ru';
-  h += '<a class="btn max" href="' + maxHref + '" target="_blank" rel="noopener" data-max="' + esc(it.wa) + '">MAX</a>';
+  h += '<button class="btn max" data-max="' + esc(it.wa) + '">MAX</button>';
   var vkLink = (it.site && /vk.com/i.test(it.site)) ? it.site : 'https://vk.com/im';
   h += '<a class="btn vk" href="' + esc(vkLink) + '" target="_blank" rel="noopener" data-vk="' + esc(it.wa) + '">ВК</a>';
   h += '<a class="btn call" href="tel:' + esc(it.phone) + '">Позвонить</a>';
@@ -444,6 +467,36 @@ function showToast(t) {
   clearTimeout(el._t); el._t = setTimeout(function () { el.classList.remove('on'); }, 2600);
 }
 
+/* ---------- MAX: чат по номеру не открывается, ведём по шагам ---------- */
+var maxLead = null;
+function openMax(it, num) {
+  maxLead = it || null;
+  var m = document.getElementById('maxModal');
+  if (!m) return;
+  document.getElementById('maxPhone').textContent = num;
+  m.hidden = false;
+}
+document.getElementById('maxClose').addEventListener('click', function () {
+  document.getElementById('maxModal').hidden = true;
+});
+document.getElementById('maxModal').addEventListener('click', function (e) {
+  if (e.target.id === 'maxModal') e.target.hidden = true;
+});
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape') {
+    var m = document.getElementById('maxModal');
+    if (m && !m.hidden) m.hidden = true;
+  }
+});
+document.getElementById('maxCopyPhone').addEventListener('click', function () {
+  var n = document.getElementById('maxPhone').textContent;
+  showToast(copyText(n) ? 'Номер скопирован' : 'Не удалось скопировать номер');
+});
+document.getElementById('maxCopyText').addEventListener('click', function () {
+  if (!maxLead) return;
+  showToast(copyText(message(maxLead)) ? 'Текст скопирован — вставьте в чат MAX' : 'Не удалось скопировать текст');
+});
+
 elList.addEventListener('click', function (e) {
   var cp = e.target.closest('[data-copy]');
   if (cp) {
@@ -466,12 +519,11 @@ elList.addEventListener('click', function (e) {
   }
   var mx = e.target.closest('[data-max]');
   if (mx) {
-    var num = '+' + mx.getAttribute('data-max');
-    var itm = byWa(mx.getAttribute('data-max'));
-    var okCopy = itm ? copyText(message(itm)) : false;
-    showToast(okCopy
-      ? 'Текст скопирован. В MAX найдите чат с ' + num + ' и вставьте (Ctrl+V)'
-      : 'Открываю MAX. Текст — кнопкой «Копировать текст»');
+    var mw = mx.getAttribute('data-max');
+    var itm = byWa(mw);
+    var okNum = copyText('+' + mw);
+    showToast(okNum ? 'Номер скопирован — вставьте его в поиск MAX' : 'Скопируйте номер в открывшемся окне');
+    openMax(itm, '+' + mw);
     return;
   }
   var vk = e.target.closest('[data-vk]');
