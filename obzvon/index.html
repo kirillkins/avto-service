@@ -96,6 +96,14 @@
   .maxcard .num{font-size:20px;font-weight:700;color:var(--txt);letter-spacing:.4px;margin:10px 0 14px}
   .maxcard .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
   .maxcard .acts .btn{flex:1 1 auto;justify-content:center}
+  .maxcard .hint{margin-top:10px;font-size:12px;line-height:1.45}
+  .stbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:10px}
+  .stbar .lbl{font-size:12px;color:var(--dim);margin-right:2px}
+  .st{background:#1b2129;border:1px solid var(--line);color:var(--dim);border-radius:999px;padding:5px 10px;font:inherit;font-size:12px;cursor:pointer}
+  .st:hover{color:var(--txt)}
+  .st.think.on{background:rgba(111,177,255,.14);color:#9cc9ff;border-color:rgba(111,177,255,.4)}
+  .st.ready.on{background:rgba(37,211,102,.14);color:#7ee2a8;border-color:rgba(37,211,102,.4)}
+  .st.hot.on{background:rgba(255,90,31,.18);color:#ff9a70;border-color:rgba(255,90,31,.5)}
   .toast.on{opacity:1;transform:translateX(-50%)}
   .chip.more{border-color:rgba(255,90,31,.5);color:#ff8a5c}
   .chip.more:hover{background:rgba(255,90,31,.12)}
@@ -103,12 +111,16 @@
   .fsel:focus{border-color:var(--accent)}
   .maplink{color:#6fb1ff;text-decoration:none;border-bottom:1px dashed rgba(111,177,255,.5)}
   .tag.demo{background:rgba(255,90,31,.14);color:#ff8a5c}
+  .tag.hot{background:rgba(255,90,31,.22);color:#ff9a70}
+  .tag.st-think{background:rgba(111,177,255,.14);color:#9cc9ff}
+  .tag.st-ready{background:rgba(37,211,102,.14);color:#7ee2a8}
   .empty{color:var(--dim);text-align:center;padding:50px 10px;font-size:14px}
   @media(max-width:720px){
     .row2{grid-template-columns:1fr}
     .item{grid-template-columns:1fr}
     .acts{justify-content:flex-start}
     .btn{flex:1 1 auto;justify-content:center}
+    .deskOnly{display:none !important}
   }
 </style>
 </head>
@@ -180,6 +192,7 @@
     </select>
     <button class="chip" id="fTg" data-f="tg">Есть Telegram</button>
     <button class="chip" id="fMob" data-f="mob">Только мобильные</button>
+    <button class="chip" id="fHot" data-f="hot">🔥 Горячие</button>
     <span class="count" id="count"></span>
   </div>
 
@@ -203,14 +216,15 @@
     <h3 id="maxTitle">Написать в MAX</h3>
     <p>MAX не открывает чат по номеру и не подставляет текст. Номер уже скопирован — найдите чат вручную.</p>
     <div class="num" id="maxPhone"></div>
-    <p><b>1.</b> Откройте MAX и вставьте номер в поиск.<br><b>2.</b> Нажмите «Скопировать текст».<br><b>3.</b> Вставьте текст в чат и отправьте.</p>
+    <p><b>1.</b> Нажмите «Открыть приложение MAX».<br><b>2.</b> Вставьте номер в поиск и откройте чат.<br><b>3.</b> Вернитесь сюда, нажмите «Скопировать текст» и вставьте его в чат.</p>
     <div class="acts">
-      <a class="btn max" href="max://" id="maxOpen">Открыть MAX</a>
-      <a class="btn copy" href="https://web.max.ru" target="_blank" rel="noopener">Веб-версия</a>
+      <a class="btn max" href="max://max.ru/" id="maxOpen">Открыть приложение MAX</a>
+      <a class="btn copy deskOnly" href="https://web.max.ru" target="_blank" rel="noopener">Веб-версия (ПК)</a>
       <button class="btn copy" id="maxCopyPhone">Скопировать номер</button>
       <button class="btn copy" id="maxCopyText">Скопировать текст</button>
       <button class="btn" id="maxClose">Закрыть</button>
     </div>
+    <div class="hint" id="maxHint">На телефоне откроется приложение MAX, а не сайт. Если приложение не установлено — установите его из RuStore или App Store.</div>
   </div>
 </div>
 
@@ -224,7 +238,7 @@ const DEFAULT_DEMO = "https://kirillkins.github.io/avto-service/";
 const $ = function (s) { return document.querySelector(s); };
 const elDemo = $('#demo'), elTpl = $('#tpl'), elQ = $('#q'), elList = $('#list'), elCount = $('#count');
 const elBar = $('#bar'), elStat = $('#stat'), elMode = $('#mode'), elUse = $('#usetext'), elVar = $('#varied'), elDl = $('#dl');
-const elCity = $('#fCity'), elRating = $('#fRating'), elTg = $('#fTg'), elMob = $('#fMob');
+const elCity = $('#fCity'), elRating = $('#fRating'), elTg = $('#fTg'), elMob = $('#fMob'), elHot = $('#fHot');
 
 const TODAY = new Date().toISOString().slice(0, 10);
 const BATCH_KEY = 'wa_batch_' + TODAY;
@@ -237,9 +251,19 @@ var sent = load('wa_sent', {});
 var skipped = load('wa_skip', {});
 var replied = load('wa_replied', {});
 var notes = load('wa_notes', {});
+var statuses = load('wa_status', {});
 var batch = load(BATCH_KEY, null);
 var mode = 'today';
-var fTg = false, fMob = false, fNiche = '';
+var fTg = false, fMob = false, fHot = false, fNiche = '';
+
+var STATUS_LABELS = { think: 'Думает', ready: 'Готов', hot: 'Горячий' };
+function statusLabel(k) { return STATUS_LABELS[k] || ''; }
+function digitsOnly(s) { return String(s || '').replace(/D/g, ''); }
+function phoneQuery(s) {
+  var d = digitsOnly(s);
+  if (d.length === 11 && d[0] === '8') d = '7' + d.slice(1);
+  return d;
+}
 
 function interleave(list) {
   var byCity = new Map();
@@ -324,6 +348,7 @@ function card(it) {
   var waTarget = IS_DESK ? '' : ' target="_blank" rel="noopener"';
   var tg = it.tg ? 'https://t.me/' + encodeURIComponent(it.tg) : '';
   var land = !isMobile(it);
+  var stKey = statuses[it.wa] || '';
 
   var h = '<div class="item' + (isSent ? ' sent' : '') + '">';
   h += '<div><div class="name">' + esc(it.name);
@@ -331,6 +356,8 @@ function card(it) {
   if (it.tg) h += '<span class="tag">TG</span>';
   if (land) h += '<span class="tag land">городской</span>';
   if (it.demo) h += '<span class="tag demo">своё демо</span>';
+  if (stKey === 'hot') h += '<span class="tag hot">🔥 горячий</span>';
+  else if (stKey) h += '<span class="tag st-' + stKey + '">' + statusLabel(stKey) + '</span>';
   if (isSent) h += '<span class="tag done">отправлено ' + esc(fmtDate(sent[it.wa])) + '</span>';
   if (isSent) h += replied[it.wa]
     ? '<span class="tag rep">ответил ' + esc(fmtDate(replied[it.wa])) + '</span>'
@@ -342,6 +369,12 @@ function card(it) {
        (it.reviews ? ' (' + esc(it.reviews) + ')' : '') + '</div>';
   h += '<div class="meta">' + esc(it.address) +
        (it.maps ? ' · <a class="maplink" href="' + esc(it.maps) + '" target="_blank" rel="noopener">на карте</a>' : '') + '</div></div>';
+
+  h += '<div class="stbar"><span class="lbl">Статус:</span>';
+  ['think', 'ready', 'hot'].forEach(function (k) {
+    h += '<button class="st ' + k + (stKey === k ? ' on' : '') + '" data-stwa="' + esc(it.wa) + '" data-st="' + k + '">' + statusLabel(k) + '</button>';
+  });
+  h += '</div>';
 
   h += '<div class="acts">';
   h += '<button class="btn ok' + (isSent ? ' on' : '') + '" data-ok="' + esc(it.wa) + '">' + (isSent ? '✓ Отправлено' : 'Отметить') + '</button>';
@@ -414,12 +447,17 @@ function render() {
     if (minR && (parseFloat(String(it.rating).replace(',', '.')) || 0) < minR) return false;
     if (fTg && !it.tg) return false;
     if (fMob && !isMobile(it)) return false;
+    if (fHot && statuses[it.wa] !== 'hot') return false;
     return true;
   });
 
   if (term) {
+    var qDigits = phoneQuery(term);
     rows = rows.filter(function (it) {
-      return (it.name + ' ' + it.city + ' ' + it.phone).toLowerCase().indexOf(term) !== -1;
+      if ((it.name + ' ' + it.city + ' ' + it.phone).toLowerCase().indexOf(term) !== -1) return true;
+      if (qDigits.length < 3) return false;
+      var pd = digitsOnly(it.phone);
+      return pd.indexOf(qDigits) !== -1 || pd.slice(-10).indexOf(qDigits) !== -1;
     });
   }
 
@@ -492,6 +530,9 @@ document.getElementById('maxCopyPhone').addEventListener('click', function () {
   var n = document.getElementById('maxPhone').textContent;
   showToast(copyText(n) ? 'Номер скопирован' : 'Не удалось скопировать номер');
 });
+document.getElementById('maxOpen').addEventListener('click', function () {
+  copyText(document.getElementById('maxPhone').textContent);
+});
 document.getElementById('maxCopyText').addEventListener('click', function () {
   if (!maxLead) return;
   showToast(copyText(message(maxLead)) ? 'Текст скопирован — вставьте в чат MAX' : 'Не удалось скопировать текст');
@@ -522,7 +563,7 @@ elList.addEventListener('click', function (e) {
     var mw = mx.getAttribute('data-max');
     var itm = byWa(mw);
     var okNum = copyText('+' + mw);
-    showToast(okNum ? 'Номер скопирован — вставьте его в поиск MAX' : 'Скопируйте номер в открывшемся окне');
+    showToast(okNum ? 'Номер скопирован — откройте приложение MAX' : 'Скопируйте номер в открывшемся окне');
     openMax(itm, '+' + mw);
     return;
   }
@@ -531,6 +572,15 @@ elList.addEventListener('click', function (e) {
     var itv = byWa(vk.getAttribute('data-vk'));
     var okVk = itv ? copyText(message(itv)) : false;
     showToast(okVk ? 'Текст скопирован — вставьте в чат ВК (Ctrl+V)' : 'Текст — кнопкой «Копировать текст»');
+    return;
+  }
+  var st = e.target.closest('[data-stwa]');
+  if (st) {
+    var wst = st.getAttribute('data-stwa');
+    var sk = st.getAttribute('data-st');
+    if (statuses[wst] === sk) delete statuses[wst]; else statuses[wst] = sk;
+    save('wa_status', statuses);
+    render();
     return;
   }
   var ok = e.target.closest('[data-ok]');
@@ -601,6 +651,7 @@ elCity.addEventListener('change', render);
 elRating.addEventListener('change', render);
 elTg.addEventListener('click', function () { fTg = !fTg; elTg.classList.toggle('on', fTg); render(); });
 elMob.addEventListener('click', function () { fMob = !fMob; elMob.classList.toggle('on', fMob); render(); });
+elHot.addEventListener('click', function () { fHot = !fHot; elHot.classList.toggle('on', fHot); render(); });
 
 /* вкладки ниш: Автосервисы / Уборка снега */
 document.querySelectorAll('[data-n]').forEach(function (chip) {
@@ -663,10 +714,11 @@ elVar.addEventListener('change', function () { localStorage.setItem('wa_varied',
 elQ.addEventListener('input', render);
 
 elDl.addEventListener('click', function () {
-  var rows = [['Телефон', 'Название', 'Город', 'Статус', 'Дата']];
+  var rows = [['Телефон', 'Название', 'Город', 'Статус', 'Этап', 'Дата']];
   DATA.forEach(function (it) {
     var st = sent[it.wa] ? 'отправлено' : (skipped[it.wa] ? 'пропущено' : '');
-    if (st) rows.push([it.phone, it.name, it.city, st, sent[it.wa] || skipped[it.wa]]);
+    var stage = statusLabel(statuses[it.wa]);
+    if (st || stage) rows.push([it.phone, it.name, it.city, st, stage, sent[it.wa] || skipped[it.wa] || '']);
   });
   var csv = '\uFEFF' + rows.map(function (r) {
     return r.map(function (v) { return '"' + String(v).replace(/"/g, '""') + '"'; }).join(',');
@@ -680,7 +732,7 @@ elDl.addEventListener('click', function () {
 /* перенос прогресса между устройствами */
 var elExp = $('#exp'), elImp = $('#imp'), elImpFile = $('#impFile');
 elExp.addEventListener('click', function () {
-  var data = { sent: sent, replied: replied, notes: notes, skipped: skipped, batch: buildBatch(), exported: TODAY };
+  var data = { sent: sent, replied: replied, notes: notes, skipped: skipped, statuses: statuses, batch: buildBatch(), exported: TODAY };
   var a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
   a.download = 'прогресс_обзвона.json';
@@ -698,6 +750,7 @@ elImpFile.addEventListener('change', function () {
       if (d.replied) save('wa_replied', d.replied);
       if (d.notes) save('wa_notes', d.notes);
       if (d.skipped) save('wa_skip', d.skipped);
+      if (d.statuses) save('wa_status', d.statuses);
       if (Array.isArray(d.batch) && d.batch.length) save(BATCH_KEY, d.batch);
       location.reload();
     } catch (err) {
